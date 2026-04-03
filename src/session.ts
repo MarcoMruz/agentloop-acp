@@ -75,20 +75,7 @@ export function persistSession(sessionId: string, cwd: string, history: Message[
     const data: PersistedSession = { session_id: sessionId, cwd, history };
     const jsonData = JSON.stringify(data);
     
-    logger.debug("Writing session data to temp file", { 
-      sessionId, 
-      tmpPath, 
-      jsonDataSize: jsonData.length 
-    });
-    
     fs.writeFileSync(tmpPath, jsonData);
-    
-    logger.debug("Atomically renaming temp file to final location", { 
-      sessionId, 
-      from: tmpPath, 
-      to: filePath 
-    });
-    
     fs.renameSync(tmpPath, filePath);
     
     const persistDuration = Date.now() - persistStart;
@@ -145,10 +132,7 @@ export function loadSessionHistory(sessionId: string): PersistedSession | null {
   const loadStart = Date.now();
   
   try {
-    logger.debug("Checking if session file exists", { filePath });
-    
     if (!fs.existsSync(filePath)) {
-      logger.debug("Session file does not exist", { sessionId, filePath });
       return null;
     }
     
@@ -166,18 +150,7 @@ export function loadSessionHistory(sessionId: string): PersistedSession | null {
       return null;
     }
     
-    logger.debug("Reading session file", { 
-      filePath, 
-      fileSize: stats.size,
-      modifiedTime: stats.mtime
-    });
-    
     const raw = fs.readFileSync(filePath, "utf-8");
-    
-    logger.debug("Parsing session JSON", { 
-      sessionId, 
-      rawDataLength: raw.length 
-    });
     
     const result = JSON.parse(raw) as PersistedSession;
     
@@ -235,10 +208,6 @@ export function buildConversationPrompt(history: Message[]): string {
 
   if (history.length <= 1) {
     const content = history[history.length - 1]?.content ?? "";
-    logger.debug("Single message prompt", { 
-      contentLength: content.length,
-      role: history[history.length - 1]?.role
-    });
     return content;
   }
 
@@ -246,19 +215,11 @@ export function buildConversationPrompt(history: Message[]): string {
   let start = history.length;
   let charCount = 0;
 
-  logger.debug("Calculating truncation for multi-message prompt", { MAX_CHARS });
-
   for (let i = history.length - 1; i >= 0; i--) {
     const msg = history[i];
     const msgChars = msg.role.length + msg.content.length + 6; // role + ": " + content + "\n"
     
     if (charCount + msgChars > MAX_CHARS && history.length - start >= 2) {
-      logger.debug("Truncation point reached", { 
-        messageIndex: i,
-        charCountBeforeMessage: charCount,
-        messageChars: msgChars,
-        messagesKept: history.length - start
-      });
       break;
     }
     
@@ -268,14 +229,6 @@ export function buildConversationPrompt(history: Message[]): string {
 
   const truncated = start > 0;
   const slice = history.slice(start);
-
-  logger.debug("Prompt truncation results", {
-    originalLength: history.length,
-    sliceLength: slice.length,
-    truncated,
-    messagesDropped: start,
-    estimatedCharCount: charCount
-  });
 
   let buf = "<conversation_history>\n";
   if (truncated) {

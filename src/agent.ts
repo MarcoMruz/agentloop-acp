@@ -433,24 +433,11 @@ export class AgentLoopAgent implements acp.Agent {
       await new Promise<void>((resolve, reject) => {
         client.on("event", async (event: AgentEvent) => {
           eventCounter++;
-          logger.debug("AgentLoop event received", {
-            sessionId,
-            alSessionId,
-            eventNumber: eventCounter,
-            eventType: event.type,
-            eventSessionId: event.sessionId,
-          });
+
 
           try {
             switch (event.type) {
               case "text": {
-                const contentLength = (event.content || "").length;
-                logger.debug("Text event processing", {
-                  sessionId,
-                  contentLength,
-                  totalResponseLength: assistantResponse.length + contentLength,
-                });
-
                 assistantResponse += event.content || "";
 
                 await this.connection.sessionUpdate({
@@ -459,11 +446,6 @@ export class AgentLoopAgent implements acp.Agent {
                     sessionUpdate: "agent_message_chunk",
                     content: { type: "text", text: event.content || "" },
                   },
-                });
-
-                logger.debug("Text chunk sent to ACP", {
-                  sessionId,
-                  chunkLength: contentLength,
                 });
                 break;
               }
@@ -489,27 +471,11 @@ export class AgentLoopAgent implements acp.Agent {
                   event.toolName!,
                 ) as acp.ToolKind;
 
-                logger.debug("Tool use details", {
-                  sessionId,
-                  tcId,
-                  toolName: event.toolName,
-                  title,
-                  toolKind,
-                  hasExtraContent: !!extraContent,
-                  input: event.input,
-                });
+
 
                 const queue = pendingToolCalls.get(event.toolName!) || [];
                 queue.push({ tcId, extraContent });
                 pendingToolCalls.set(event.toolName!, queue);
-
-                logger.debug("Tool call queued", {
-                  sessionId,
-                  tcId,
-                  toolName: event.toolName,
-                  queueLength: queue.length,
-                  totalPendingTools: pendingToolCalls.size,
-                });
 
                 await this.connection.sessionUpdate({
                   sessionId,
@@ -520,12 +486,6 @@ export class AgentLoopAgent implements acp.Agent {
                     kind: toolKind,
                     status: "pending",
                   },
-                });
-
-                logger.debug("Tool call ACP update sent", {
-                  sessionId,
-                  tcId,
-                  status: "pending",
                 });
                 break;
               }
@@ -544,17 +504,7 @@ export class AgentLoopAgent implements acp.Agent {
                   extraContent: null,
                 };
 
-                logger.debug("Tool result details", {
-                  sessionId,
-                  tcId: pending.tcId,
-                  toolName: event.toolName,
-                  success: event.success,
-                  queueLengthAfterShift: queue.length,
-                  foundPendingCall:
-                    pending.tcId.startsWith("tc-unknown-") === false,
-                  hasOutput: !!event.output,
-                  hasExtraContent: !!pending.extraContent,
-                });
+
 
                 const display = pending.extraContent ?? event.output ?? "";
 
@@ -571,13 +521,6 @@ export class AgentLoopAgent implements acp.Agent {
                       },
                     ],
                   },
-                });
-
-                logger.debug("Tool result ACP update sent", {
-                  sessionId,
-                  tcId: pending.tcId,
-                  status: event.success ? "completed" : "failed",
-                  displayLength: display.length,
                 });
                 break;
               }
@@ -605,12 +548,6 @@ export class AgentLoopAgent implements acp.Agent {
                     kind: toolNameToKind(event.toolName!) as acp.ToolKind,
                     status: "completed",
                   },
-                });
-
-                logger.debug("HITL auto-approved ACP update sent", {
-                  sessionId,
-                  tcId,
-                  riskLevel: event.riskLevel,
                 });
                 break;
               }
@@ -640,26 +577,11 @@ export class AgentLoopAgent implements acp.Agent {
                   const kind = classifyHitlOption(
                     opt,
                   ) as acp.PermissionOptionKind;
-                  logger.debug("HITL option classified", {
-                    sessionId,
-                    tcId,
-                    optionIndex: i,
-                    optionText: opt,
-                    kind,
-                  });
                   return {
                     optionId: `opt-${i}`,
                     name: opt,
                     kind,
                   };
-                });
-
-                logger.debug("Sending ACP permission request", {
-                  sessionId,
-                  tcId,
-                  optionsCount: acpOptions.length,
-                  toolName: event.toolName,
-                  details: event.details,
                 });
 
                 const response = await this.connection.requestPermission({
