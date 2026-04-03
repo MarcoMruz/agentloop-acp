@@ -10,13 +10,14 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
-    "start": "node dist/index.js",
+    "start": "node dist/index.js 2> debug.log",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.18.0",
+    "winston": "^3.19.0",
     "yaml": "^2.7.0"
   },
   "devDependencies": {

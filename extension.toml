@@ -1,0 +1,6 @@
+id = "agentloop-acp"
+name = "AgentLoop ACP"
+description = "Bridge Zed editor to AgentLoop Go server via ACP protocol"
+version = "0.1.0"
+schema_version = 1
+authors = ["Marco Mruz"]
