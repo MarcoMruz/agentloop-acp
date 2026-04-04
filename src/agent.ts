@@ -213,12 +213,6 @@ export class AgentLoopAgent implements acp.Agent {
       promptLength: JSON.stringify(params.prompt).length,
     });
 
-    logger.info("Prompt request received", {
-      sessionId: params.sessionId,
-      prompt: params.prompt,
-      promptLength: JSON.stringify(params.prompt).length,
-    });
-
     try {
       const response = await this.handlePrompt(params);
       logger.acp("Prompt response sent", {
@@ -257,15 +251,6 @@ export class AgentLoopAgent implements acp.Agent {
     }
 
     // 1. Extract prompt text from ACP content blocks
-    logger.info("Extracting prompt text from ACP blocks", {
-      sessionId,
-      blockCount: params.prompt.length,
-      blockTypes: params.prompt.map(
-        (b) => (b as Record<string, unknown>)["type"] ?? Object.keys(b)[0],
-      ),
-      rawBlocks: params.prompt.map((b) => JSON.stringify(b).slice(0, 300)),
-    });
-
     const text = extractPromptText(params.prompt, state.cwd);
     if (!text) {
       logger.error("Empty prompt received", undefined, {
@@ -275,12 +260,6 @@ export class AgentLoopAgent implements acp.Agent {
       });
       throw new Error("Empty prompt");
     }
-
-    logger.info("Extracted prompt text", {
-      sessionId,
-      textLength: text.length,
-      firstChars: text.slice(0, 100) + (text.length > 100 ? "..." : ""),
-    });
 
     // 2. Append user message to history & build full conversation prompt
     logger.session("Appending user message to history", sessionId, {
@@ -296,14 +275,6 @@ export class AgentLoopAgent implements acp.Agent {
     });
 
     const fullPrompt = buildConversationPrompt(state.history);
-
-    logger.info("Conversation prompt built", {
-      sessionId,
-      fullPromptLength: fullPrompt.length,
-      truncated: fullPrompt.includes(
-        "[Note: older conversation history has been truncated",
-      ),
-    });
 
     // 3. Persist history (crash safety)
     persistSession(sessionId, state.cwd, state.history);
@@ -366,12 +337,6 @@ export class AgentLoopAgent implements acp.Agent {
         fullPromptLength: fullPrompt.length,
         source: "zed-acp",
       });
-      logger.agentloop("Sending start_task request", {
-        sessionId,
-        userId,
-        cwd: state.cwd,
-        promptLength: fullPrompt.length,
-      });
 
       alSessionId = await client.startTask(
         userId,
@@ -382,11 +347,6 @@ export class AgentLoopAgent implements acp.Agent {
 
       const startTaskDuration = Date.now() - startTaskTime;
       logger.session("AgentLoop task started", sessionId, {
-        alSessionId,
-        startTaskDurationMs: startTaskDuration,
-      });
-      logger.agentloop("start_task response received", {
-        sessionId,
         alSessionId,
         startTaskDurationMs: startTaskDuration,
       });
@@ -759,14 +719,6 @@ export class AgentLoopAgent implements acp.Agent {
       });
 
       state.history.push({ role: "assistant", content: assistantResponse });
-
-      logger.debug("Assistant response stored", {
-        sessionId,
-        historyLengthAfter: state.history.length,
-        responsePreview:
-          assistantResponse.slice(0, 100) +
-          (assistantResponse.length > 100 ? "..." : ""),
-      });
     } else {
       logger.session("No assistant response to store", sessionId, {
         alSessionId,
@@ -783,8 +735,6 @@ export class AgentLoopAgent implements acp.Agent {
       });
 
       persistSession(sessionId, state.cwd, state.history);
-
-      logger.session("Session state persisted successfully", sessionId);
     } catch (persistError) {
       logger.error(
         "Failed to persist session state",
